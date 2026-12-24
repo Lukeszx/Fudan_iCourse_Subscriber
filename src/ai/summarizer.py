@@ -103,18 +103,38 @@ class Summarizer:
                 },
             ],
             # temperature=0.3,
+            stream=True,
             timeout=180,
         )
-        if not response.choices:
-            raise ValueError("API returned empty choices — likely content filter or quota exceeded")
-        result = response.choices[0].message.content
+        parts = []
+        usage = None
+        received_chars = 0
+        last_progress = t0
+        try:
+            for chunk in response:
+                usage = getattr(chunk, "usage", None) or usage
+                if not chunk.choices:
+                    continue
+                text = chunk.choices[0].delta.content
+                if text:
+                    parts.append(text)
+                    received_chars += len(text)
+                    now = time.time()
+                    if len(parts) == 1 or now - last_progress >= 30:
+                        print(f"[Summarizer] Receiving {model}: "
+                              f"{received_chars} chars in {now - t0:.0f}s")
+                        last_progress = now
+        finally:
+            response.close()
+        result = "".join(parts)
+        if not result.strip():
+            raise ValueError("API returned empty content — likely content filter or quota exceeded")
         elapsed = time.time() - t0
         # Token usage helps explain run cost — every provider's billing is
         # token-based, and rate-limit decisions key off prompt size much
         # more than character count.  Some providers (OpenAI-compatible)
         # leave usage None on streaming or error paths, so fall back to a
         # plain "no usage" line so the summary still prints.
-        usage = getattr(response, "usage", None)
         if usage is not None:
             print(
                 f"[Summarizer] Done ({model}): "
