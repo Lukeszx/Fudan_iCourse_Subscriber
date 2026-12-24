@@ -48,9 +48,7 @@ MODEL_PROVIDERS: list[dict] = [
         "api_key_env": "DEEPSEEK_API_KEY",
         "base_url_env": "DEEPSEEK_BASE_URL",
         "default_base_url": "https://api.deepseek.com/v1",
-        "models": [
-            "deepseek-v4-flash",
-        ],
+        "models": [],  # This deployment uses the custom gateway below.
     },
     {
         "name": "gemini",
@@ -65,8 +63,8 @@ MODEL_PROVIDERS: list[dict] = [
     {
         "name": "custom_1",
         "api_key_env": "CUSTOM_PROVIDER_1_API_KEY",
-        "default_base_url": "",
-        "models": [],
+        "default_base_url": "https://tken.lol/v1",
+        "models": ["gpt-6-luna"],
     },
     {
         "name": "custom_2",
